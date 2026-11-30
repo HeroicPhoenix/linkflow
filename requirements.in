@@ -1,0 +1,11 @@
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+SQLAlchemy>=2.0,<2.1
+greenlet>=3.1,<4
+PyMySQL[rsa]>=1.1,<2
+alembic>=1.13,<2
+argon2-cffi>=23,<26
+python-multipart>=0.0.20,<1
+qrcode[pil]>=8,<9
+Pillow>=11,<13
+ua-parser>=1,<2

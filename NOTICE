@@ -1,0 +1,11 @@
+LinkFlow
+Copyright 2026 LinkFlow contributors
+
+Original LinkFlow source code is licensed under the Apache License, Version 2.0.
+A copy is provided in LICENSE.
+
+Third-party dependencies retain their own copyright and license notices.
+The government registration mark in frontend/public/psb-badge.png is an
+external identifying symbol used for registration links. It is excluded from
+this project's Apache-2.0 grant; this project grants no rights to that symbol.
+Its source is documented in frontend/public/psb-badge.source.md.

@@ -1,0 +1,8 @@
+# 合并到已有 FRPC 的配置中；保留现有 serverAddr/serverPort/auth 等设置。
+[[proxies]]
+name = "linkflow"
+type = "tcp"
+localIP = "NAS_IP_OR_127.0.0.1"
+localPort = 12092
+remotePort = 18092
+# FRPS 应通过 proxyBindAddr 或宿主机防火墙限制数据端口，仅供同机 Nginx 访问。

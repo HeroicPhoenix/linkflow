@@ -1,0 +1,61 @@
+# 放入阿里云 Nginx 的 http{} 配置中。替换域名、证书和 FRPS 数据端口。
+# 假定 FRPS 与 Nginx 同机，FRPS 数据端口只监听回环地址。
+log_format linkflow_safe escape=json '{"ip":"$remote_addr","method":"$request_method","path":"$uri","status":$status,"seconds":$request_time}';
+limit_req_zone $binary_remote_addr zone=linkflow_login:1m rate=6r/m;
+limit_req_zone $binary_remote_addr zone=linkflow_public:5m rate=30r/s;
+limit_req_zone $binary_remote_addr zone=linkflow_api:5m rate=20r/s;
+limit_conn_zone $binary_remote_addr zone=linkflow_connections:5m;
+upstream linkflow_nas {
+    server 127.0.0.1:18092;
+    keepalive 16;
+}
+server {
+    listen 80;
+    server_name link.example.com;
+    if ($host != link.example.com) { return 444; }
+    return 308 https://link.example.com$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name link.example.com;
+    if ($host != link.example.com) { return 444; }
+    ssl_certificate /etc/nginx/certs/link.example.com.fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/link.example.com.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_tickets off;
+    server_tokens off;
+    access_log /var/log/nginx/linkflow-access.log linkflow_safe;
+    client_max_body_size 3m;
+    client_header_timeout 10s;
+    client_body_timeout 15s;
+    keepalive_timeout 15s;
+    limit_req_status 429;
+    limit_conn linkflow_connections 64;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host link.example.com;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header Forwarded "";
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 30s;
+    proxy_send_timeout 15s;
+    proxy_next_upstream off;
+    # No proxy_cache: link/QR changes must take effect on subsequent visits.
+    location = /api/v1/auth/login {
+        limit_req zone=linkflow_login burst=10 nodelay;
+        proxy_pass http://linkflow_nas;
+    }
+    location /api/ {
+        limit_req zone=linkflow_api burst=100 nodelay;
+        proxy_pass http://linkflow_nas;
+    }
+    location / {
+        limit_req zone=linkflow_public burst=100 nodelay;
+        proxy_pass http://linkflow_nas;
+    }
+}

@@ -1,0 +1,48 @@
+services:
+  linkflow:
+    # 在 ACR 构建并发布成品镜像；NAS 只拉取运行。
+    image: crpi-v2fmzydhnzmlpzjc.cn-shanghai.personal.cr.aliyuncs.com/machenkai/linkflow:latest
+    container_name: linkflow
+    restart: always
+    environment:
+      TZ: Asia/Shanghai
+      # 部署时填写自己的固定公开入口；已发布链接的部署应保留原域名。
+      PUBLIC_BASE_URL: "https://link.example.com"
+      ALLOWED_HOSTS: "link.example.com"
+      # 实际到达容器 Nginx 的 FRPC/宿主机 peer。确认后填精确 IP/CIDR。
+      # 留空不会信任来访 IP 头；统计会聚合到代理地址，需配置后再验收 UV。
+      TRUSTED_PROXY_CIDRS: ""
+      NGINX_INTERNAL: "true"
+      DEVELOPMENT: "false"
+      DB_HOST: "CHANGE_ME_MYSQL_HOST"
+      DB_PORT: "3306"
+      DB_NAME: "linkflow"
+      DB_USER: "linkflow"
+      DB_PASSWORD: "CHANGE_ME_DATABASE_PASSWORD"
+      ADMIN_USERNAME: "admin"
+      # 仅首次初始化管理员时使用；日后通过后台修改密码。
+      ADMIN_PASSWORD: "CHANGE_ME_INITIAL_PASSWORD"
+      # 用 secrets.token_urlsafe(48) 生成，至少 32 字符；作为敏感配置备份。
+      APP_SECRET: "CHANGE_ME_RANDOM_SECRET_AT_LEAST_32_CHARACTERS"
+      DATA_DIR: "/app/data"
+      LOG_DIR: "/app/logs"
+      ICP_FOOTER_VISIBLE: "false"
+      ICP_TEXT: ""
+      ICP_URL: "https://beian.miit.gov.cn/"
+      PSB_FOOTER_VISIBLE: "false"
+      PSB_TEXT: ""
+      PSB_URL: "https://beian.mps.gov.cn/#/query/webSearch"
+    ports:
+      # 跨设备 FRPC 可访问；NAS 防火墙应只放行实际 FRPC 来源。
+      # FRPC 同机时建议改成 127.0.0.1:12092:8080。
+      - "12092:8080"
+    volumes:
+      # 独立持久化目录；镜像默认以 root 运行。
+      - /volume1/docker/linkflow/data:/app/data
+      - /volume1/docker/linkflow/logs:/app/logs
+    networks:
+      - linkflow-net
+
+networks:
+  linkflow-net:
+    driver: bridge
